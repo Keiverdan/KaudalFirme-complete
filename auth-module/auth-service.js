@@ -15,7 +15,7 @@
  #  - Se registran intentos fallidos y se bloquea temporalmente tras el límite.
  #  - Nunca se exponen hashes, contraseñas ni tokens al frontend ni a los logs.
  #  - Validación de entrada en correo y contraseña antes de cualquier operación.
- # ============================================================================
+ # ============================================================================*/
 
  import { firebaseAuth, ensureFirebase, AUTH_MODE, firebaseDb } from './firebase-config.js';
  import { SessionManager } from './session.js';
