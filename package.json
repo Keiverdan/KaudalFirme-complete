@@ -1,0 +1,24 @@
+{
+  "name": "kaudal-firme-auth-module",
+  "version": "2.0.0",
+  "description": "Módulo de autenticación empresarial integrado con Kaudal Firme (Inventario, Ventas, Balance de Capital y Tasa Cambiaria). Firebase Authentication + Firestore. Login como primera vista. Roles, permisos, sesiones, expiración y recuperación de contraseña.",
+  "private": true,
+  "scripts": {
+    "start": "serve .",
+    "deploy:firestore": "firebase deploy --only firestore:rules"
+  },
+  "keywords": [
+    "authentication",
+    "firebase",
+    "firestore",
+    "enterprise",
+    "vanilla-js",
+    "roles",
+    "permissions",
+    "login",
+    "session",
+    "kaudal-firme"
+  ],
+  "author": "Kaudal Firme",
+  "license": "MIT"
+}

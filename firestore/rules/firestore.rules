@@ -1,0 +1,76 @@
+/*
+ * ============================================================================
+ * Kaudal Firme — Reglas de Seguridad de Firestore
+ * ============================================================================
+ * DESPLIEGA ESTAS REGLAS EN Firebase Console > Firestore Database > Reglas.
+ *
+ * Principio: validación siempre en el servidor. El cliente no puede eludir
+ * estas reglas. Las contraseñas hasheadas nunca viajan al cliente (Firebase
+ * Auth las gestiona internamente).
+ *
+ * Reglas:
+ *  - users/{uid}: solo el propio usuario puede leer/editar su perfil;
+ *    un super_admin puede leer/gestionar todos.
+ *  - systemConfig/{doc}: lectura pública; escritura solo super_admin.
+ *  - businessData/*: acceso condicionado a roles/permisos (ajusta según tus colecciones).
+ * ============================================================================
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ---------- Usuarios ---------- */
+    match /users/{userId} {
+      // Cualquier usuario autenticado puede crear su propio perfil al registrarse
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.email == request.auth.token.email;
+
+      // Leer: el propio usuario o un super_admin
+      allow read: if request.auth != null
+        && (request.auth.uid == userId || isSuperAdmin(request.auth));
+
+      // Escribir (actualizar/borrar): el propio usuario campos limitados, o super_admin
+      allow update: if request.auth != null
+        && (
+          (request.auth.uid == userId && _isSelfProfileUpdate(request.resource.data, request.resource.data))
+          || isSuperAdmin(request.auth)
+        );
+
+      allow delete: if request.auth != null && isSuperAdmin(request.auth);
+    }
+
+    /* ---------- Configuración del sistema ---------- */
+    match /systemConfig/{docId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && isSuperAdmin(request.auth);
+    }
+
+    /* ---------- Datos del negocio (inventario, ventas, capital, tasas) ---------- */
+    /* Ejemplo: ajusta los nombres de colección a los que uses en tu app. */
+    match /businessData/{collectionId}/{docId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && hasRoleOrPermission(request.auth, ['admin', 'super_admin', 'manager']);
+    }
+
+    /* ---------- Funciones auxiliares ---------- */
+    function isSuperAdmin(auth) {
+      return auth != null && auth.token.role == 'super_admin';
+    }
+
+    function isAdmin(auth) {
+      return auth != null && (auth.token.role == 'admin' || auth.token.role == 'super_admin');
+    }
+
+    function hasRoleOrPermission(auth, roles) {
+      return auth != null && roles.any(r, auth.token.role == r);
+    }
+
+    /* El propio usuario solo puede editar campos de perfil, no rol ni email */
+    function _isSelfProfileUpdate(before, after) {
+      return before.email == after.email
+        && before.role == after.role
+        && before.permissions == after.permissions;
+    }
+  }
+}

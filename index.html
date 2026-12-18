@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaudal Firme | Inventario, Ventas, Balance de Capital y Tasa Cambiaria</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="auth-module/styles.css" />
+</head>
+<body>
+
+  <div id="sidebarOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:35;" onclick="toggleSidebar(false)"></div>
+
+  <div class="app-shell" style="display:none;">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-icon">KF</div>
+          <div class="brand-text">
+            <h1>Kaudal Firme</h1>
+            <span>Inventario · Tasa Diaria · Flujo de Capital</span>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+            <span class="nav-btn-left"><span>📊</span><span>Panel General</span></span>
+          </button>
+          <button class="nav-btn" data-tab="inventario" onclick="switchTab('inventario')">
+            <span class="nav-btn-left"><span>📦</span><span>Registro de Inventario</span></span>
+            <span class="nav-badge" id="lowStockNavBadge" style="display:none;">0</span>
+          </button>
+          <button class="nav-btn" data-tab="ventas" onclick="switchTab('ventas')">
+            <span class="nav-btn-left"><span>🧾</span><span>Registro de Ventas</span></span>
+          </button>
+          <button class="nav-btn" data-tab="historial" onclick="switchTab('historial')">
+            <span class="nav-btn-left"><span>📜</span><span>Historial Compras y Flujo</span></span>
+          </button>
+          <button class="nav-btn" data-tab="capital" onclick="switchTab('capital')">
+            <span class="nav-btn-left"><span>⚖️</span><span>Balance de Capital</span></span>
+          </button>
+          <button class="nav-btn" data-tab="exportar" onclick="switchTab('exportar')">
+            <span class="nav-btn-left"><span>💾</span><span>Respaldo Masivo y Excel</span></span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="offline-pill">
+          <span class="pulse-dot"></span>
+          <div>
+            <strong style="display:block; font-size:0.74rem;">Motor IndexedDB + Caché</strong>
+            <span id="cacheStatusText" style="font-size:0.68rem; color:#3fffae;">Alta capacidad activa</span>
+          </div>
+        </div>
+        <div style="font-size:0.71rem; color:var(--text-muted); text-align:center;">
+          Registros cargados: <strong id="sidebarTotalRecords" style="color:var(--text-secondary);">0</strong><br>
+          Tasa Vigente: <strong id="sidebarRateLabel" style="color:#00d48a;">900,00 Bs./$</strong>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left" style="flex-wrap:wrap;">
+          <button class="mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Abrir menú">☰</button>
+          <div class="rate-box" title="Cada fecha conserva su tasa histórica; actualizar aquí aplica desde la fecha seleccionada en adelante">
+            <span>💱 Fecha Tasa:</span>
+            <input type="date" id="globalRateDate" onchange="handleRateDateSelect(this.value)" />
+            <span><strong>1 $ =</strong></span>
+            <input type="number" id="globalExchangeRate" step="0.01" min="0.01" value="900.00" onchange="commitRateForSelectedDate()" />
+            <strong>Bs.</strong>
+            <button type="button" class="btn btn-emerald btn-sm" onclick="commitRateForSelectedDate()" title="Fijar tasa para esta fecha y días posteriores">Fijar Tasa</button>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="autoBackupToggleBtn" class="autobackup-pill" onclick="toggleAutoBackup()">
+            <span id="autoBackupIcon">⏱️</span>
+            <span id="autoBackupStatusText">Auto-JSON</span>
+            <span id="autoBackupCountdown" class="autobackup-timer">05:00</span>
+          </button>
+          <button class="btn btn-emerald btn-sm" onclick="exportToExcel()">
+            <span>📗</span><span>Excel</span>
+          </button>
+          <button class="btn btn-sm" onclick="exportToJSON()">
+            <span>📥</span><span>.JSON</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-container">
+
+        <!-- ============ VISTA 1: DASHBOARD ============ -->
+        <section id="view-dashboard" class="section-view active">
+          <div class="page-header">
+            <div>
+              <h2 id="dashBusinessTitle">Resumen Ejecutivo del Negocio</h2>
+              <p id="dashBusinessSubtitle">Análisis en tiempo real con historial cambiario diario, margen y flujo de mercancía.</p>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="switchTab('ventas')">+ Registrar Venta</button>
+              <button class="btn btn-sm" onclick="switchTab('inventario')">+ Agregar Producto / Bulto / Caja</button>
+              <button class="btn btn-amber btn-sm" onclick="switchTab('historial')">📜 Ver Historial Cambiario</button>
+            </div>
+          </div>
+
+          <div id="insightBanner" class="insight-banner">
+            <div class="insight-icon">🧠</div>
+            <div class="insight-content">
+              <h4 id="insightTitle">Analizando tu negocio...</h4>
+              <p id="insightMessage">Cargando diagnóstico en tiempo real.</p>
+              <div class="insight-chips" id="insightChips"></div>
+              <div class="health-bar-container" id="healthBars"></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Capital de Reposición</span>
+                <span class="kpi-icon" style="background:var(--accent-blue-soft); color:#8ab4ff;">🛡️</span>
+              </div>
+              <div class="kpi-value" id="kpiCapital" style="color:#8ab4ff;">Bs. 0,00</div>
+              <div class="kpi-sub" id="kpiCapitalSub">Ref. $ 0,00 · Fondo para reponer mercancía</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Ganancia Neta Real</span>
+                <span class="kpi-icon" style="background:var(--accent-emerald-soft); color:#00d48a;">📈</span>
+              </div>
+              <div class="kpi-value" id="kpiNetProfit" style="color:#00d48a;">Bs. 0,00</div>
+              <div class="kpi-sub" id="kpiNetProfitSub">Ref. $ 0,00 · Libre tras costos y gastos</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Valor Inventario (Costo)</span>
+                <span class="kpi-icon" style="background:var(--accent-purple-soft); color:#c79cff;">📦</span>
+              </div>
+              <div class="kpi-value" id="kpiInventoryValue" style="color:#c79cff;">Bs. 0,00</div>
+              <div class="kpi-sub" id="kpiInventorySub">0 unidades · Ref. $ 0,00</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Ingresos por Ventas</span>
+                <span class="kpi-icon" style="background:var(--accent-amber-soft); color:#ffc933;">💵</span>
+              </div>
+              <div class="kpi-value" id="kpiTotalSales" style="color:#ffc933;">Bs. 0,00</div>
+              <div class="kpi-sub" id="kpiTotalSalesSub">0 ventas · Ref. $ 0,00</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">
+                <span>Ventas vs Costo de Reposición vs Ganancia Bruta (Bs.)</span>
+                <span class="badge badge-blue">Últimos días</span>
+              </div>
+              <p class="card-subtitle">Distribución diaria de ingresos, costo de mercancía y margen bruto.</p>
+              <div class="chart-box" id="salesBarChart"></div>
+              <div class="chart-legend">
+                <div class="legend-item"><span class="legend-dot" style="background:#4d90ff;"></span><span>Ingreso Total (Bs.)</span></div>
+                <div class="legend-item"><span class="legend-dot" style="background:#ffb300;"></span><span>Costo Mercancía (Capital)</span></div>
+                <div class="legend-item"><span class="legend-dot" style="background:#00d48a;"></span><span>Ganancia Bruta</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">
+                <span>Ingresos por Método de Pago</span>
+                <span class="badge badge-emerald">5 Canales</span>
+              </div>
+              <p class="card-subtitle">Distribución cobrada en Bolívares y su valor equivalente.</p>
+              <div class="chart-box" id="capitalDonutChart"></div>
+            </div>
+          </div>
+
+          <div class="grid-equal">
+            <div class="card">
+              <div class="card-title">
+                <span>🚨 Alertas de Reposición (Stock Bajo)</span>
+                <button class="btn btn-sm" onclick="switchTab('inventario')">Ver todo</button>
+              </div>
+              <p class="card-subtitle">Productos, bultos o cajas que alcanzaron su mínimo recomendado.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Artículo</th><th>Tipo</th><th>Stock</th><th>Costo Rep.</th></tr></thead>
+                  <tbody id="dashLowStockBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">
+                <span>🏆 Artículos Más Rentables</span>
+                <button class="btn btn-sm" onclick="switchTab('historial')">Ver análisis</button>
+              </div>
+              <p class="card-subtitle">Productos, bultos y cajas con mayor utilidad neta aportada.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Artículo</th><th>Vendidos</th><th>Margen</th><th>Utilidad</th></tr></thead>
+                  <tbody id="dashTopProductsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 2: REGISTRO DE INVENTARIO ============ -->
+        <section id="view-inventario" class="section-view">
+          <div class="page-header">
+            <div>
+              <h2>Registro de Inventario</h2>
+              <p>Registra compras y existencias por fecha con la tasa cambiaria exacta de ese día. Cada tipo (Individual, Bulto, Caja) es independiente.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:1.3rem;">
+            <div class="card-title">
+              <span id="productFormTitle">➕ Registrar Producto / Bulto / Caja</span>
+              <button type="button" id="cancelEditProdBtn" class="btn btn-sm" style="display:none;" onclick="resetProductForm()">Cancelar edición</button>
+            </div>
+            <p class="card-subtitle">Selecciona la presentación por separado (Individual, Bulto o Caja) y la fecha de compra/ingreso.</p>
+
+            <form id="productForm" onsubmit="saveProduct(event)">
+              <input type="hidden" id="prodId" />
+
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:0.85rem;">
+                <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+                  <span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Presentación (separada):</span>
+                  <div class="bulk-toggle">
+                    <button type="button" id="btnTypeUnit" class="active" onclick="setProductType('unit')">📦 Individual</button>
+                    <button type="button" id="btnTypeBulk" onclick="setProductType('bulk')">🎁 Bulto</button>
+                    <button type="button" id="btnTypeBox" onclick="setProductType('box')">📦 Caja</button>
+                  </div>
+                </div>
+                <div style="font-size:0.78rem; color:#00d48a; background:rgba(0,212,138,0.1); padding:0.35rem 0.75rem; border-radius:999px; border:1px solid rgba(0,212,138,0.3);">
+                  Tasa de fecha seleccionada: <strong id="prodFormRateIndicator" class="mono">900,00 Bs./$</strong>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="prodDate">Fecha de Compra / Ingreso</label>
+                  <input type="date" id="prodDate" onchange="updateProductFormRateDisplay(); updateProductBulkCalculations(); updateLiveMarginPreview();" required />
+                </div>
+                <!-- SKU separado: prefijo fijo PRD + valor numérico -->
+                <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
+                  <label for="prodSku">Código / SKU</label>
+                  <span class="sku-prefix">PRD-</span>
+                  <input type="number" id="prodSkuNumeric" step="1" min="1" placeholder="001" required style="width:120px;" />
+                  <span style="font-size:0.7rem; color:var(--text-muted); margin-left:0.4rem;">Ej. 001 → PRD-001</span>
+                </div>
+                <div class="form-group">
+                  <label for="prodName">Nombre del Artículo</label>
+                  <input type="text" id="prodName" placeholder="Ej. Harina Pan / Refresco 2L" required />
+                </div>
+                <div class="form-group">
+                  <label for="prodCategory">Categoría</label>
+                  <input type="text" id="prodCategory" placeholder="Ej. Víveres, Bebidas" required />
+                </div>
+                <input type="hidden" id="prodSkuPrefix" value="PRD" />
+              </div>
+
+              <!-- Panel exclusivo de Bulto o Caja -->
+              <div id="bulkPanel" class="bulk-panel hidden" style="margin-top:0.85rem;">
+                <div id="bulkPanelHeading" style="font-weight:700; color:#9b5cf6; margin-bottom:0.5rem; font-size:0.82rem;">🎁 Desglose del Bulto</div>
+                <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(155px, 1fr));">
+                  <div class="form-group">
+                    <label id="lblBulkCount" for="prodBulkCount">Cantidad de bultos</label>
+                    <input type="number" id="prodBulkCount" step="1" min="1" value="1" oninput="updateProductBulkCalculations()" />
+                  </div>
+                  <div class="form-group">
+                    <label id="lblBulkQty" for="prodBulkQty">Unidades por bulto</label>
+                    <input type="number" id="prodBulkQty" step="1" min="1" value="24" oninput="updateProductBulkCalculations()" />
+                  </div>
+                  <div class="form-group">
+                    <label id="lblBulkCost" for="prodBulkCost">Costo por bulto (Bs.) <span id="prodBulkCostUsdHint" class="usd-inline">($ 0,00)</span></label>
+                    <input type="number" id="prodBulkCost" step="0.01" min="0" placeholder="0.00" oninput="updateProductBulkCalculations()" />
+                  </div>
+                </div>
+                <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); margin-top:0.6rem;">
+                  <div class="form-group">
+                    <label>Costo Unitario Calculado</label>
+                    <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                      <strong id="prodBulkUnitCostDisplay" class="mono" style="color:#00d48a;">Bs. 0,00</strong>
+                      <span id="prodBulkUnitCostUsdDisplay" class="usd-sub">$ 0,00</span>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Stock Total en Unidades</label>
+                    <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                      <strong id="prodBulkTotalStockDisplay" class="mono" style="color:#c79cff;">0 uds</strong>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Costo Total del Lote (Bs. / $ día)</label>
+                    <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                      <strong id="prodBulkTotalCostDisplay" class="mono" style="color:#ffb300;">Bs. 0,00</strong>
+                      <span id="prodBulkTotalCostUsdDisplay" class="usd-sub">$ 0,00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top:0.85rem;">
+                <div class="form-group">
+                  <label for="prodStock">Stock Total (Unidades) <span id="stockUnitHint" class="usd-inline" style="color:#748296;">(unidades)</span></label>
+                  <input type="number" id="prodStock" step="1" min="0" placeholder="0" oninput="updateLiveMarginPreview()" required />
+                </div>
+                <div class="form-group">
+                  <label for="prodMinStock">Stock Mínimo (Alerta)</label>
+                  <input type="number" id="prodMinStock" step="1" min="0" value="5" required />
+                </div>
+                <div class="form-group">
+                  <label for="prodCost">Costo Unitario (Bs.) <span id="prodCostUsdHint" class="usd-inline">($ 0,00)</span></label>
+                  <input type="number" id="prodCost" step="0.01" min="0" placeholder="0.00" oninput="updateLiveMarginPreview()" required />
+                </div>
+                <div class="form-group">
+                  <label for="prodPrice">Precio Venta Unitario (Bs.) <span id="prodPriceUsdHint" class="usd-inline">($ 0,00)</span></label>
+                  <input type="number" id="prodPrice" step="0.01" min="0" placeholder="0.00" oninput="updateLiveMarginPreview()" required />
+                </div>
+              </div>
+
+              <div id="liveMarginPreview" style="font-size:0.78rem; color:var(--text-secondary); margin-top:0.6rem; padding:0.6rem 0.75rem; background:var(--bg-input); border-radius:var(--radius-sm);">
+                Ganancia/ud: <strong class="mono" style="color:#00d48a;">Bs. 0,00 ($ 0,00)</strong>
+              </div>
+
+              <div class="check-row" style="margin-top:0.85rem;">
+                <input type="checkbox" id="prodDeductCapital" checked />
+                <label for="prodDeductCapital" style="cursor:pointer; font-weight:500; color:var(--text-primary); font-size:0.82rem;">
+                  💰 Registrar en el Historial Detallado de Compras en Bs. y descontar del Capital Líquido
+                </label>
+              </div>
+
+              <div style="margin-top:1rem; display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary" id="saveProdBtn">Guardar en Inventario</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
+              <div class="card-title" style="margin:0;">📋 Inventario Actualizado (<span id="invTotalCountBadge">0</span>)</div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <input type="text" id="invSearchInput" placeholder="Buscar SKU, nombre, categoría..." style="width:220px;" oninput="invPage=1; renderInventory()" />
+                <select id="invTypeFilter" style="width:155px;" onchange="invPage=1; renderInventory()">
+                  <option value="all">Todos los tipos</option>
+                  <option value="unit">📦 Individuales</option>
+                  <option value="bulk">🎁 Bultos</option>
+                  <option value="box">📦 Cajas</option>
+                </select>
+                <select id="invFilterSelect" style="width:165px;" onchange="invPage=1; renderInventory()">
+                  <option value="all">Todos los estados</option>
+                  <option value="low">⚠️ Stock bajo / agotado</option>
+                  <option value="ok">✅ Stock óptimo</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU</th><th>Producto</th><th>Categoría</th><th>Presentación</th>
+                    <th>Costo Unit.</th><th>Precio Venta</th><th>Margen</th>
+                    <th>Stock</th><th>Valor Costo</th><th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+            <div id="inventoryPagination" class="pagination-bar"></div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 3: VENTAS ============ -->
+        <section id="view-ventas" class="section-view">
+          <div class="page-header">
+            <div>
+              <h2>Registro de Ventas y Desglose Automático</h2>
+              <p>Cada venta toma la tasa cambiaria vigente de la fecha seleccionada y congela su equivalente en dólares.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">🛒 Registrar Nueva Venta</div>
+              <p class="card-subtitle">Selecciona el artículo, cantidad, fecha y método de pago.</p>
+
+              <form id="saleForm" onsubmit="registerSale(event)">
+                <div class="form-grid">
+                  <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="saleProductSelect">Artículo a vender (Producto, Bulto o Caja)</label>
+                    <select id="saleProductSelect" onchange="updateSaleCalculator(true)" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="saleQty">Cantidad (unidades)</label>
+                    <input type="number" id="saleQty" min="1" step="1" value="1" oninput="updateSaleCalculator(false)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="saleUnitPrice">Precio Unitario (Bs.) <span id="saleUnitUsdHint" class="usd-inline">($ 0,00)</span></label>
+                    <input type="number" id="saleUnitPrice" step="0.01" min="0" oninput="updateSaleCalculator(false)" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="salePaymentMethod">Método de Pago</label>
+                    <select id="salePaymentMethod" required>
+                      <option value="Pago Móvil">Pago Móvil</option>
+                      <option value="Efectivo Bs.">Efectivo Bs.</option>
+                      <option value="Efectivo $">Efectivo $</option>
+                      <option value="Punto de Venta">Punto de Venta</option>
+                      <option value="BioPago">BioPago</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="saleDate">Fecha de Venta <span id="saleDateRateHint" class="usd-inline"></span></label>
+                    <input type="date" id="saleDate" onchange="updateSaleCalculator(false)" required />
+                  </div>
+                </div>
+
+                <div id="salePreviewBox" style="margin-top:1rem; padding:0.9rem; border-radius:var(--radius-sm); background:var(--bg-input); border:1px solid var(--border-subtle); display:grid; grid-template-columns:repeat(3,1fr); gap:0.5rem; text-align:center;">
+                  <div>
+                    <span style="font-size:0.71rem; color:var(--text-secondary); display:block;">TOTAL VENTA</span>
+                    <strong id="prevSaleTotal" class="mono" style="font-size:0.95rem;">Bs. 0,00</strong>
+                    <span id="prevSaleTotalUsd" class="usd-sub">$ 0,00</span>
+                  </div>
+                  <div>
+                    <span style="font-size:0.71rem; color:#8ab4ff; display:block;">VA A CAPITAL</span>
+                    <strong id="prevSaleCost" class="mono" style="font-size:0.95rem; color:#8ab4ff;">Bs. 0,00</strong>
+                    <span id="prevSaleCostUsd" class="usd-sub">$ 0,00</span>
+                  </div>
+                  <div>
+                    <span style="font-size:0.71rem; color:#00d48a; display:block;">GANANCIA BRUTA</span>
+                    <strong id="prevSaleProfit" class="mono" style="font-size:0.95rem; color:#00d48a;">Bs. 0,00</strong>
+                    <span id="prevSaleProfitUsd" class="usd-sub">$ 0,00</span>
+                  </div>
+                </div>
+
+                <div style="margin-top:1rem;">
+                  <button type="submit" class="btn btn-emerald" style="width:100%;">✅ Confirmar Venta y Actualizar Inventario</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">💳 Total Cobrado por Método de Pago</div>
+              <p class="card-subtitle">Ingresos acumulados en Bs. y valor histórico en $ según la tasa de cada día de venta.</p>
+              <div id="paymentMethodsBreakdown" style="display:flex; flex-direction:column; gap:0.72rem; margin-top:0.5rem;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
+              <div class="card-title" style="margin:0;">🧾 Historial Detallado de Ventas (<span id="salesTotalCountBadge">0</span>)</div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <input type="text" id="salesSearchInput" placeholder="Buscar producto o fecha..." style="width:200px;" oninput="salesPage=1; renderSalesHistory()" />
+                <select id="salesMethodFilter" style="width:175px;" onchange="salesPage=1; renderSalesHistory()">
+                  <option value="all">Todos los métodos</option>
+                  <option value="Pago Móvil">Pago Móvil</option>
+                  <option value="Efectivo Bs.">Efectivo Bs.</option>
+                  <option value="Efectivo $">Efectivo $</option>
+                  <option value="Punto de Venta">Punto de Venta</option>
+                  <option value="BioPago">BioPago</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Tasa</th><th>Artículo</th><th>Cant.</th><th>Total Venta</th>
+                    <th>Capital (Costo)</th><th>Ganancia</th><th>Método</th><th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody"></tbody>
+              </table>
+            </div>
+            <div id="salesPagination" class="pagination-bar"></div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 4: HISTORIAL ============ -->
+        <section id="view-historial" class="section-view">
+          <div class="page-header">
+            <div>
+              <h2>Historial Detallado de Compras en Bs., Tasa Diaria y Análisis de Flujo</h2>
+              <p>Auditoría día por día de compras en Bolívares, impacto cambiario, margen y rotación de Productos, Bultos y Cajas.</p>
+            </div>
+          </div>
+
+          <div class="sub-tabs">
+            <button class="sub-tab-btn active" id="subTabBtn-compras" onclick="switchHistorySubTab('compras')">🛍️ Compras en Bs. por Día</button>
+            <button class="sub-tab-btn" id="subTabBtn-analisis" onclick="switchHistorySubTab('analisis')">📈 Análisis Margen, Flujo de Caja y Comparativa</button>
+            <button class="sub-tab-btn" id="subTabBtn-tasas" onclick="switchHistorySubTab('tasas')">💱 Historial de Tasa de Cambio por Fecha</button>
+          </div>
+
+          <!-- SUB-VISTA A: COMPRAS EN BS POR DÍA -->
+          <div id="histSub-compras">
+            <div class="kpi-grid">
+              <div class="card">
+                <div class="kpi-header"><span class="kpi-label">Total Comprado en Bs.</span><span class="badge badge-purple">Histórico</span></div>
+                <div class="kpi-value mono" id="histTotalPurchasedBs" style="color:#c79cff;">Bs. 0,00</div>
+                <div class="kpi-sub" id="histTotalPurchasedUsd">Equiv. histórico: $ 0,00 (según tasa de cada compra)</div>
+              </div>
+              <div class="card">
+                <div class="kpi-header"><span class="kpi-label">Valor Reposición Hoy</span><span class="badge badge-amber">Tasa Actual</span></div>
+                <div class="kpi-value mono" id="histRepositionTodayBs" style="color:#ffb300;">Bs. 0,00</div>
+                <div class="kpi-sub" id="histRepositionDiffSub">Variación cambiaria acumulada en compras</div>
+              </div>
+              <div class="card">
+                <div class="kpi-header"><span class="kpi-label">Unidades Adquiridas</span><span class="badge badge-blue">Entradas</span></div>
+                <div class="kpi-value mono" id="histTotalUnitsBought" style="color:#8ab4ff;">0 uds</div>
+                <div class="kpi-sub" id="histPurchasesCountSub">0 operaciones de compra registradas</div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+              <div class="card-title">📅 Resumen Agrupado por Día de Compra</div>
+              <p class="card-subtitle">Muestra exactamente cuánto se compró en Bs. en cada día X, con la tasa cambiaria que regía ese día.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th><th>Tasa del Día</th><th>Operaciones</th><th>Artículos / Bultos / Cajas</th>
+                      <th>Total Comprado (Bs.)</th><th>Equiv. $ (Día Compra)</th><th>Valor Hoy (Tasa Actual)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailyPurchasesSummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
+                <div class="card-title" style="margin:0;">🧾 Registro Detallado de Cada Compra en Bs.</div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <input type="date" id="histPurchaseDateFilter" style="width:155px;" onchange="histPurchasePage=1; renderPurchaseHistory()" title="Filtrar por día exacto" />
+                  <select id="histPurchaseTypeFilter" style="width:160px;" onchange="histPurchasePage=1; renderPurchaseHistory()">
+                    <option value="all">Todos los tipos</option>
+                    <option value="unit">📦 Individual</option>
+                    <option value="bulk">🎁 Bulto</option>
+                    <option value="box">📦 Caja</option>
+                  </select>
+                  <input type="text" id="histPurchaseSearch" placeholder="Buscar artículo o nota..." style="width:200px;" oninput="histPurchasePage=1; renderPurchaseHistory()" />
+                  <button type="button" class="btn btn-sm" onclick="document.getElementById('histPurchaseDateFilter').value=''; document.getElementById('histPurchaseSearch').value=''; document.getElementById('histPurchaseTypeFilter').value='all'; histPurchasePage=1; renderPurchaseHistory();">Limpiar</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th><th>Artículo</th><th>Presentación</th><th>Detalle Cantidad</th>
+                      <th>Costo Unit. (Bs.)</th><th>Total Compra (Bs.)</th><th>Tasa Día</th><th>Equiv. $ Real</th>
+                    </tr>
+                  </thead>
+                  <tbody id="detailedPurchasesBody"></tbody>
+                </table>
+              </div>
+              <div id="detailedPurchasesPagination" class="pagination-bar"></div>
+            </div>
+          </div>
+
+          <!-- SUB-VISTA B: ANÁLISIS DE MARGEN, FLUJO DE CAJA POR DÍA Y COMPARATIVA DE COMPRAS -->
+          <div id="histSub-analisis" style="display:none;">
+            <div class="card" style="margin-bottom:1.25rem;">
+              <div class="card-title">
+                <span>📊 Análisis de Margen por Producto / Bulto / Caja</span>
+                <span class="badge badge-emerald">Rentabilidad</span>
+              </div>
+              <p class="card-subtitle">Comparativa por presentación y matriz detallada de margen bruto, margen neto y ROI por artículo.</p>
+              <div class="grid-3" id="packageTypeFlowCards" style="margin-bottom:1rem;"></div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:0.85rem;">
+                <div style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">Detalle por Artículo y Presentación</div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <select id="flowTypeFilter" style="width:170px;" onchange="flowPage=1; renderMarginFlowAnalysis()">
+                    <option value="all">Todos (Prod/Bulto/Caja)</option>
+                    <option value="unit">📦 Solo Individuales</option>
+                    <option value="bulk">🎁 Solo Bultos</option>
+                    <option value="box">📦 Solo Cajas</option>
+                  </select>
+                  <input type="text" id="flowSearchInput" placeholder="Filtrar artículo..." style="width:200px;" oninput="flowPage=1; renderMarginFlowAnalysis()" />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>SKU / Artículo</th><th>Tipo</th><th>Flujo Unidades (Ent / Sal / Stock)</th>
+                      <th>Inversión Total (Bs.)</th><th>Ingresos Ventas (Bs.)</th>
+                      <th>Ganancia Neta (Bs. / $)</th><th>Margen %</th><th>ROI %</th><th>Rotación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="marginFlowTableBody"></tbody>
+                </table>
+              </div>
+              <div id="marginFlowPagination" class="pagination-bar"></div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+              <div class="card-title">
+                <span>💵 Flujo de Caja por Día</span>
+                <span class="badge badge-blue">Entradas vs Salidas Diarias</span>
+              </div>
+              <p class="card-subtitle">Entradas (ventas + aportes de capital) menos salidas (compras en Bs. + gastos operativos + retiros) en cada fecha.</p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th><th>Entradas (Ventas + Aportes)</th><th>Compras Mercancía (Bs.)</th>
+                      <th>Gastos y Retiros (Bs.)</th><th>Flujo Neto del Día (Bs.)</th><th>Equiv. $ Día</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailyCashFlowBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>⚖️ Comparativa de Compras en Bs. entre Distintas Fechas</span>
+                <span class="badge badge-amber">Comparador de Fechas</span>
+              </div>
+              <p class="card-subtitle">Compara directamente el monto comprado en Bs., la tasa cambiaria y la equivalencia en $ entre dos fechas específicas.</p>
+              <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:1rem;">
+                <div class="form-group">
+                  <label for="compareDateA">Fecha A (Base / Anterior)</label>
+                  <input type="date" id="compareDateA" onchange="renderPurchaseDateComparison()" />
+                </div>
+                <div class="form-group">
+                  <label for="compareDateB">Fecha B (Comparar con)</label>
+                  <input type="date" id="compareDateB" onchange="renderPurchaseDateComparison()" />
+                </div>
+              </div>
+              <div id="purchaseDateComparisonResult"></div>
+            </div>
+          </div>
+
+          <!-- SUB-VISTA C: HISTORIAL DE TASA DE CAMBIO POR FECHA -->
+          <div id="histSub-tasas" style="display:none;">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-title">💱 Registrar o Actualizar Tasa por Fecha</div>
+                <p class="card-subtitle">Al actualizar la tasa de un día, se aplica automáticamente desde esa fecha hacia los días siguientes hasta que exista una nueva actualización.</p>
+                <form onsubmit="saveCustomDateRate(event)" class="form-grid">
+                  <div class="form-group">
+                    <label for="rateHistoryDateInput">Fecha</label>
+                    <input type="date" id="rateHistoryDateInput" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="rateHistoryValueInput">Precio del Dólar (Bs. por 1 $)</label>
+                    <input type="number" id="rateHistoryValueInput" step="0.01" min="0.01" placeholder="Ej. 925.50" required />
+                  </div>
+                  <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="rateHistoryNoteInput">Observación (Opcional)</label>
+                    <input type="text" id="rateHistoryNoteInput" placeholder="Ej. Cierre BCV tarde / Reposición proveedor" />
+                  </div>
+                  <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">Guardar Tasa del Día</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-title">📈 Evolución Cambiaria Registrada</div>
+                <p class="card-subtitle">Trayectoria histórica de la tasa, máximos/mínimos y evolución paso a paso.</p>
+                <div id="rateEvolutionSummary" style="display:flex; flex-direction:column; gap:0.65rem;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">📅 Bitácora Cronológica de Tasas por Fecha</div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th><th>Tasa Fijada (Bs./$)</th><th>Variación vs Anterior</th><th>Compras ese Día (Bs.)</th><th>Ventas ese Día (Bs.)</th><th>Nota</th><th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rateHistoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 5: CAPITAL ============ -->
+        <section id="view-capital" class="section-view">
+          <div class="page-header">
+            <div>
+              <h2>Balance de Capital y Control de Caja</h2>
+              <p>Registra aportes, gastos, retiros y compras de mercancía (productos, bultos o cajas) con su tasa diaria.</p>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card">
+              <div class="kpi-header">
+                <span class="kpi-label">Capital Líquido Disponible</span>
+                <span class="badge badge-blue">Intocable</span>
+              </div>
+              <div class="kpi-value mono" id="capLiquidAvailable" style="color:#8ab4ff;">Bs. 0,00</div>
+              <div class="kpi-sub" id="capLiquidAvailableUsd">Ref. $ 0,00 · Listo para reponer mercancía</div>
+            </div>
+            <div class="card">
+              <div class="kpi-header">
+                <span class="kpi-label">Capital en Mercancía</span>
+                <span class="badge badge-purple">En Stock</span>
+              </div>
+              <div class="kpi-value mono" id="capInStock" style="color:#c79cff;">Bs. 0,00</div>
+              <div class="kpi-sub" id="capInStockUsd">Ref. $ 0,00 · Valorizado al costo actual</div>
+            </div>
+            <div class="card">
+              <div class="kpi-header">
+                <span class="kpi-label">Patrimonio Total Capital</span>
+                <span class="badge badge-emerald">Líquido + Stock</span>
+              </div>
+              <div class="kpi-value mono" id="capTotalPatrimony" style="color:#e2e8f0;">Bs. 0,00</div>
+              <div class="kpi-sub" id="capTotalPatrimonyUsd">Ref. $ 0,00 · Salud operativa total</div>
+            </div>
+            <div class="card">
+              <div class="kpi-header">
+                <span class="kpi-label">Utilidad Neta Disponible</span>
+                <span class="badge badge-emerald">Retirable</span>
+              </div>
+              <div class="kpi-value mono" id="capNetWithdrawable" style="color:#00d48a;">Bs. 0,00</div>
+              <div class="kpi-sub" id="capNetWithdrawableUsd">Ref. $ 0,00 · Ganancia limpia retirable</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">➕ Registrar Movimiento de Capital o Compra</div>
+              <p class="card-subtitle">Las compras registradas aquí también alimentan el historial detallado de compras en Bs. y el inventario.</p>
+
+              <form id="capitalMoveForm" onsubmit="registerCapitalMovement(event)">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="moveType">Tipo de Movimiento</label>
+                    <select id="moveType" required onchange="handleMoveTypeChange()">
+                      <option value="aporte_capital">💰 Aporte de Capital Inicial / Inyección</option>
+                      <option value="gasto_operativo">🧾 Gasto Operativo (Descuenta Ganancia)</option>
+                      <option value="retiro_ganancia">🏦 Retiro de Ganancias del Dueño</option>
+                      <option value="ajuste_compra">📦 Compra de Mercancía (Descuenta Cap. Líquido)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="moveAmount">Monto Total (Bs.) <span id="moveAmountUsdHint" class="usd-inline">($ 0,00)</span></label>
+                    <input type="number" id="moveAmount" step="0.01" min="0.01" placeholder="0.00" oninput="updateMoveUsdHint()" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="moveDate">Fecha <span id="moveDateRateHint" class="usd-inline"></span></label>
+                    <input type="date" id="moveDate" onchange="updateMoveUsdHint(); updatePurchaseBulkCalculations();" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="moveCategory">Concepto / Categoría</label>
+                    <input type="text" id="moveCategory" placeholder="Ej. Empaques, Delivery, Inversión" required />
+                  </div>
+                  <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="moveNote">Detalle adicional</label>
+                    <input type="text" id="moveNote" placeholder="Descripción breve del movimiento..." />
+                  </div>
+                </div>
+
+                <div id="purchaseInventoryPanel" class="bulk-panel hidden" style="margin-top:0.85rem;">
+                  <div style="font-weight:700; color:#9b5cf6; margin-bottom:0.65rem; font-size:0.85rem;">📦 Registrar esta compra en el Inventario e Historial</div>
+
+                  <div class="check-row" style="margin-bottom:0.75rem;">
+                    <input type="checkbox" id="purchaseAddToInventory" onchange="togglePurchaseFields()" />
+                    <label for="purchaseAddToInventory" style="cursor:pointer; font-weight:500; font-size:0.82rem;">
+                      ➕ Agregar esta mercancía (Producto, Bulto o Caja) al inventario
+                    </label>
+                  </div>
+
+                  <div id="purchaseInventoryFields" style="display:none;">
+                    <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));">
+                      <div class="form-group">
+                        <label for="purchaseSku">SKU</label>
+                        <input type="text" id="purchaseSku" placeholder="Ej. PRD-002" />
+                      </div>
+                      <div class="form-group">
+                        <label for="purchaseName">Nombre del Artículo</label>
+                        <input type="text" id="purchaseName" placeholder="Ej. Harina de Trigo" />
+                      </div>
+                      <div class="form-group">
+                        <label for="purchaseCategory">Categoría del Producto</label>
+                        <input type="text" id="purchaseCategory" placeholder="Ej. Materia Prima" />
+                      </div>
+                      <div class="form-group">
+                        <label for="purchaseMinStock">Stock Mínimo</label>
+                        <input type="number" id="purchaseMinStock" step="1" min="0" value="5" />
+                      </div>
+                      <div class="form-group">
+                        <label for="purchaseSalePrice">Precio Venta Unitario (Bs.)</label>
+                        <input type="number" id="purchaseSalePrice" step="0.01" min="0" placeholder="0.00" />
+                      </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem; margin-top:0.85rem;">
+                      <span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">Presentación (separada):</span>
+                      <div class="bulk-toggle">
+                        <button type="button" id="btnPurchaseUnit" class="active" onclick="setPurchaseType('unit')">📦 Individual</button>
+                        <button type="button" id="btnPurchaseBulk" onclick="setPurchaseType('bulk')">🎁 Bulto</button>
+                        <button type="button" id="btnPurchaseBox" onclick="setPurchaseType('box')">📦 Caja</button>
+                      </div>
+                    </div>
+
+                    <div id="purchaseBulkPanel" class="bulk-panel hidden" style="margin-top:0.6rem;">
+                      <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));">
+                        <div class="form-group">
+                          <label id="lblPurchBulkCount" for="purchaseBulkCount">Cantidad de bultos</label>
+                          <input type="number" id="purchaseBulkCount" step="1" min="1" value="1" oninput="updatePurchaseBulkCalculations()" />
+                        </div>
+                        <div class="form-group">
+                          <label id="lblPurchBulkQty" for="purchaseBulkQty">Unidades por bulto</label>
+                          <input type="number" id="purchaseBulkQty" step="1" min="1" value="24" oninput="updatePurchaseBulkCalculations()" />
+                        </div>
+                        <div class="form-group">
+                          <label id="lblPurchBulkCost" for="purchaseBulkCost">Costo por bulto (Bs.)</label>
+                          <input type="number" id="purchaseBulkCost" step="0.01" min="0" placeholder="0.00" oninput="updatePurchaseBulkCalculations()" />
+                        </div>
+                      </div>
+                      <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); margin-top:0.6rem;">
+                        <div class="form-group">
+                          <label>Costo Unitario Calculado</label>
+                          <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                            <strong id="purchaseBulkUnitCostDisplay" class="mono" style="color:#00d48a;">Bs. 0,00</strong>
+                            <span id="purchaseBulkUnitCostUsdDisplay" class="usd-sub">$ 0,00</span>
+                          </div>
+                        </div>
+                        <div class="form-group">
+                          <label>Stock Total Calculado</label>
+                          <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                            <strong id="purchaseBulkTotalStockDisplay" class="mono" style="color:#c79cff;">0 uds</strong>
+                          </div>
+                        </div>
+                        <div class="form-group">
+                          <label>Costo Total del Lote</label>
+                          <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                            <strong id="purchaseBulkTotalCostDisplay" class="mono" style="color:#ffb300;">Bs. 0,00</strong>
+                            <span id="purchaseBulkTotalCostUsdDisplay" class="usd-sub">$ 0,00</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="form-grid" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); margin-top:0.75rem;">
+                        <div class="form-group">
+                          <label for="purchaseStockQty">Cantidad Total (unidades) <span class="usd-inline" style="color:#748296;" id="purchaseStockUnitHint">(unidades)</span></label>
+                          <input type="number" id="purchaseStockQty" step="1" min="1" value="1" oninput="updatePurchaseUnitCost()" />
+                        </div>
+                        <div class="form-group">
+                          <label>Costo Unitario Final</label>
+                          <div style="padding:0.55rem 0.75rem; background:var(--bg-app); border:1px solid var(--border-strong); border-radius:var(--radius-sm);">
+                            <strong id="purchaseUnitCostDisplay" class="mono" style="color:#00d48a;">Bs. 0,00</strong>
+                            <span id="purchaseUnitCostUsdDisplay" class="usd-sub">$ 0,00</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="margin-top:1rem;">
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Registrar Movimiento Financiero</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">🧮 Desglose del Balance de Capital</div>
+              <p class="card-subtitle">Ecuación patrimonial con trazabilidad de compras, ventas y gastos:</p>
+              <div id="capitalEquationBreakdown" style="display:flex; flex-direction:column; gap:0.65rem; font-size:0.84rem;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">📒 Libro de Movimientos de Capital y Gastos (<span id="capMovesCountBadge">0</span>)</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Tasa</th><th>Tipo</th><th>Concepto</th><th>Detalle</th><th>Monto (Bs. / $ Día)</th><th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="capitalTableBody"></tbody>
+              </table>
+            </div>
+            <div id="capitalPagination" class="pagination-bar"></div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 6: RESPALDO MASIVO Y EXCEL ============ -->
+        <section id="view-exportar" class="section-view">
+          <div class="page-header">
+            <div>
+              <h2>Respaldo Masivo (.JSON), Excel Multi-Hoja y Configuración</h2>
+              <p>Arquitectura optimizada con IndexedDB para almacenar decenas de miles de productos, bultos, cajas e historial sin límites de caché.</p>
+            </div>
+          </div>
+
+          <div class="grid-equal">
+            <div class="card">
+              <div class="card-title">
+                <span>📗 Exportar Reporte Completo a Excel (.xls)</span>
+                <span class="badge badge-emerald">5 Hojas</span>
+              </div>
+              <p class="card-subtitle">Incluye resumen, inventario, ventas, historial detallado de compras y tasas por día:</p>
+              <ul style="font-size:0.82rem; color:var(--text-secondary); padding-left:1.2rem; margin-bottom:1.1rem; display:flex; flex-direction:column; gap:0.35rem;">
+                <li><strong>Hoja 1 - Resumen_Balance:</strong> KPIs generales y patrimonio.</li>
+                <li><strong>Hoja 2 - Inventario_Costos:</strong> Productos, bultos y cajas con márgenes.</li>
+                <li><strong>Hoja 3 - Registro_Ventas:</strong> Ventas con tasa del día congelada.</li>
+                <li><strong>Hoja 4 - Historial_Compras_Bs:</strong> Compras día a día en Bs. y $.</li>
+                <li><strong>Hoja 5 - Tasas_Diarias:</strong> Evolución del precio del dólar por día.</li>
+              </ul>
+              <button class="btn btn-emerald" style="width:100%;" onclick="exportToExcel()">
+                <span>📥 Descargar Excel Completo (.xls)</span>
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>💾 Respaldo Masivo en JSON (Alta Capacidad)</span>
+                <span class="badge badge-blue">IndexedDB + JSON</span>
+              </div>
+              <p class="card-subtitle">Soporta grandes volúmenes de productos, bultos, cajas, compras e historial cambiario.</p>
+              <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                <button class="btn btn-primary" onclick="exportToJSON()">
+                  <span>⬇️ Descargar Respaldo Completo (.json)</span>
+                </button>
+                <label class="btn" style="cursor:pointer;">
+                  <span>⬆️ Importar / Restaurar Respaldo (.json)</span>
+                  <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;" onchange="importFromJSON(event)" />
+                </label>
+              </div>
+              <div id="storageStatsBox" style="margin-top:0.9rem; padding:0.75rem; background:var(--bg-input); border-radius:var(--radius-sm); font-size:0.78rem; color:var(--text-secondary);"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">⚙️ Personalizar Datos del Negocio</div>
+            <p class="card-subtitle">Configuración general y tasa por defecto para nuevas fechas.</p>
+
+            <form onsubmit="saveBusinessProfile(event)" class="form-grid">
+              <div class="form-group">
+                <label for="cfgBusinessName">Nombre del Negocio</label>
+                <input type="text" id="cfgBusinessName" placeholder="Ej. Inversiones Luna C.A." required />
+              </div>
+              <div class="form-group">
+                <label for="cfgOwnerName">Responsable / Dueño</label>
+                <input type="text" id="cfgOwnerName" placeholder="Ej. Carlos Mendoza" />
+              </div>
+              <div class="form-group">
+                <label for="cfgExchangeRate">Tasa Vigente Hoy (Bs. por 1 $)</label>
+                <input type="number" id="cfgExchangeRate" step="0.01" min="0.01" placeholder="900.00" required />
+              </div>
+              <div class="form-group" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary">Guardar Perfil</button>
+              </div>
+            </form>
+
+            <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border-subtle); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+              <div style="font-size:0.8rem; color:var(--text-secondary);">
+                ¿Necesitas dejar este entorno en blanco para iniciar desde cero?
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" onclick="confirmClearCurrentEnv()">
+                🗑️ Vaciar Datos del Entorno
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ MODAL REPOSICIÓN INTELIGENTE ============ -->
+  <div id="restockModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-title" style="margin-bottom:0.35rem;">📦 Registrar Reposición de Stock</div>
+      <p id="restockProdLabel" class="card-subtitle" style="margin-bottom:0.85rem;">Producto seleccionado</p>
+
+      <form onsubmit="submitRestock(event)">
+        <input type="hidden" id="restockProdId" />
+        <input type="hidden" id="restockPackType" value="unit" />
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+          <div class="form-group">
+            <label for="restockDate">Fecha de Compra</label>
+            <input type="date" id="restockDate" onchange="updateRestockCalculations()" required />
+          </div>
+          <div class="form-group" id="restockUnitQtyGroup">
+            <label for="restockUnitQty">Cantidad a reponer (unidades)</label>
+            <input type="number" id="restockUnitQty" min="1" step="1" value="10" oninput="updateRestockCalculations()" />
+          </div>
+        </div>
+
+        <div id="restockPackFields" class="bulk-panel hidden" style="margin-top:0.8rem;">
+          <div id="restockPackHeading" style="font-weight:700; color:#9b5cf6; margin-bottom:0.5rem; font-size:0.82rem;">🎁 Reposición por Bulto</div>
+          <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="form-group">
+              <label id="lblRestockPackCount" for="restockPackCount">Cantidad de bultos a reponer</label>
+              <input type="number" id="restockPackCount" min="1" step="1" value="1" oninput="updateRestockCalculations()" />
+            </div>
+            <div class="form-group">
+              <label id="lblRestockUnitsPerPack" for="restockUnitsPerPack">Unidades por bulto (registradas)</label>
+              <input type="number" id="restockUnitsPerPack" min="1" step="1" value="24" oninput="updateRestockCalculations()" />
+            </div>
+          </div>
+          <div style="margin-top:0.55rem; font-size:0.78rem; color:#9b5cf6;">
+            Total unidades que entran: <strong id="restockCalculatedUnitsText" class="mono">0 uds</strong>
+          </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-top:0.8rem;">
+          <div class="form-group">
+            <label id="lblRestockCostInput" for="restockUnitCost">Costo Unitario Compra (Bs.) <span id="restockRateHint" class="usd-inline"></span></label>
+            <input type="number" id="restockUnitCost" min="0" step="0.01" oninput="updateRestockCalculations()" required />
+          </div>
+          <div class="form-group">
+            <label for="restockSalePrice">Precio Venta Unitario (Bs.) <span id="restockMarginBadge" class="usd-inline"></span></label>
+            <input type="number" id="restockSalePrice" min="0" step="0.01" oninput="updateRestockMarginFromPrice()" required />
+          </div>
+        </div>
+
+        <div class="restock-summary-box">
+          <div>
+            <span style="font-size:0.7rem; color:var(--text-secondary); display:block;">UNIDADES QUE ENTRAN</span>
+            <strong id="restockSummaryUnits" class="mono" style="color:#c79cff; font-size:0.95rem;">0 uds</strong>
+          </div>
+          <div>
+            <span style="font-size:0.7rem; color:#ffb300; display:block;">TOTAL COMPRA</span>
+            <strong id="restockSummaryTotalCost" class="mono" style="color:#ffb300; font-size:0.95rem;">Bs. 0,00</strong>
+            <span id="restockSummaryTotalCostUsd" class="usd-sub">$ 0,00</span>
+          </div>
+          <div>
+            <span style="font-size:0.7rem; color:#00d48a; display:block;">MARGEN MANTENIDO</span>
+            <strong id="restockSummaryMargin" class="mono" style="color:#00d48a; font-size:0.95rem;">0.0%</strong>
+            <span id="restockSummaryProfitUd" class="usd-sub">Gan./ud: Bs. 0,00</span>
+          </div>
+        </div>
+
+        <div class="check-row" style="margin-top:0.85rem;">
+          <input type="checkbox" id="restockDeductCapital" checked />
+          <label for="restockDeductCapital" style="cursor:pointer; font-size:0.82rem;">Registrar en Historial de Compras en Bs. y descontar del Capital Líquido</label>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.2rem;">
+          <button type="button" class="btn" onclick="closeModal('restockModal')">Cancelar</button>
+          <button type="submit" class="btn btn-emerald">Confirmar Reposición</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL CONFIRMACIÓN ============ -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-title" id="confirmModalTitle">Confirmar acción</div>
+      <p id="confirmModalMessage" style="font-size:0.86rem; color:var(--text-secondary); margin:0.65rem 0 1.25rem;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn" onclick="closeModal('confirmModal')">Cancelar</button>
+        <button type="button" id="confirmModalActionBtn" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="js/app.js"></script>
+  <script type="module" src="auth-module/auth-entry.js"></script>
+  <script src="integration/auth-bootstrap.js"></script>
+  <script src="integration/auth-operations.js"></script>
+</body>
+</html>

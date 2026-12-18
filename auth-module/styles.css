@@ -1,0 +1,278 @@
+/*
+ * ============================================================================
+ # Kaudal Firme — Estilos del Módulo de Autenticación
+ # ============================================================================
+ # Coherentes con el diseño de "mi app": tema oscuro, bordes suaves, paleta
+ # azul/esmeralda/ámbar/rosa/púrpura/cian, mismas variables CSS.
+ #
+ # Incluye este archivo en tu HTML:
+ #   <link rel="stylesheet" href="auth-module/styles.css" />
+ # ============================================================================
+
+ /* ========== CONTENEDOR Y TARJETA DE AUTH ========== */
+ .kf-auth-wrap {
+   max-width: 410px;
+   margin: 6vh auto 2vh;
+   padding: 0 1rem;
+ }
+ .kf-auth-card {
+   background: var(--bg-card);
+   border: 1px solid var(--border-strong);
+   border-radius: var(--radius-md);
+   padding: 1.6rem 1.4rem;
+   box-shadow: var(--shadow-card);
+   animation: fadeIn 0.28s ease;
+ }
+
+ /* Marca */
+ .kf-auth-card .brand {
+   display: flex;
+   align-items: center;
+   gap: 0.6rem;
+   margin-bottom: 0.2rem;
+ }
+ .kf-auth-brand-icon {
+   width: 34px;
+   height: 34px;
+   border-radius: 8px;
+   background: linear-gradient(135deg, var(--accent-blue), var(--accent-emerald));
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: #fff;
+   font-weight: 800;
+   font-size: 1.1rem;
+ }
+ .kf-auth-brand-text h2 {
+   font-size: 1.15rem;
+   font-weight: 700;
+   color: var(--text-primary);
+   margin: 0;
+ }
+ .kf-auth-brand-text p {
+   font-size: 0.76rem;
+   color: var(--text-secondary);
+   margin: 0.15rem 0 0;
+ }
+
+ /* Divisor "o" */
+ .kf-auth-divider {
+   display: flex;
+   align-items: center;
+   gap: 0.6rem;
+   margin: 1.15rem 0;
+   color: var(--text-muted);
+   font-size: 0.72rem;
+   font-weight: 600;
+ }
+ .kf-auth-divider::before,
+ .kf-auth-divider::after {
+   content: '';
+   flex: 1;
+   height: 1px;
+   background: var(--border-subtle);
+ }
+
+ /* Pie */
+ .kf-auth-footer {
+   margin-top: 1.2rem;
+   text-align: center;
+   font-size: 0.78rem;
+   color: var(--text-secondary);
+ }
+ .kf-auth-footer a {
+   color: var(--accent-blue);
+   text-decoration: none;
+   cursor: pointer;
+   font-weight: 600;
+ }
+ .kf-auth-footer a:hover {
+   text-decoration: underline;
+   color: #8ab4ff;
+ }
+
+ /* Error */
+ .kf-auth-error {
+   margin-bottom: 0.85rem;
+   padding: 0.6rem 0.8rem;
+   border-radius: var(--radius-sm);
+   background: rgba(255, 77, 109, 0.1);
+   border: 1px solid rgba(255, 77, 109, 0.3);
+   color: #ff8a9e;
+   font-size: 0.78rem;
+   display: none;
+ }
+ .kf-auth-error.visible {
+   display: block;
+ }
+
+ /* ========== TARJETA DE USUARIO / PERFIL ========== */
+ .kf-user-card {
+   background: var(--bg-card);
+   border: 1px solid var(--border-strong);
+   border-radius: var(--radius-md);
+   padding: 1.15rem;
+   box-shadow: var(--shadow-card);
+ }
+ .kf-user-avatar {
+   width: 56px;
+   height: 56px;
+   border-radius: 12px;
+   background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: #fff;
+   font-weight: 800;
+   font-size: 1.4rem;
+   flex-shrink: 0;
+ }
+ .kf-user-meta h3 {
+   font-size: 1rem;
+   color: var(--text-primary);
+   margin: 0 0 0.2rem;
+ }
+ .kf-user-meta p {
+   font-size: 0.78rem;
+   color: var(--text-secondary);
+   margin: 0 0 0.1rem;
+ }
+ .kf-user-badge {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.35rem;
+   padding: 0.18rem 0.55rem;
+   border-radius: 999px;
+   font-size: 0.71rem;
+   font-weight: 700;
+ }
+ .kf-user-badge.admin { background: var(--accent-purple-soft); color: #c79cff; }
+ .kf-user-badge.manager { background: var(--accent-blue-soft); color: #8ab4ff; }
+ .kf-user-badge.cashier { background: var(--accent-emerald-soft); color: #3fffae; }
+ .kf-user-badge.viewer { background: var(--accent-amber-soft); color: #ffc933; }
+
+ /* ========== TABLA DE USUARIOS (ADMIN) ========== */
+ .kf-users-table-wrap {
+   overflow-x: auto;
+   border: 1px solid var(--border-subtle);
+   border-radius: var(--radius-sm);
+   margin-top: 1rem;
+ }
+ .kf-users-table-wrap table {
+   width: 100%;
+   border-collapse: collapse;
+   font-size: 0.82rem;
+   text-align: left;
+ }
+ .kf-users-table-wrap th {
+   padding: 0.7rem 0.82rem;
+   font-size: 0.72rem;
+   font-weight: 700;
+   text-transform: uppercase;
+   color: var(--text-secondary);
+   border-bottom: 1px solid var(--border-subtle);
+   white-space: nowrap;
+ }
+ .kf-users-table-wrap td {
+   padding: 0.68rem 0.82rem;
+   border-bottom: 1px solid rgba(42, 58, 90, 0.55);
+   vertical-align: middle;
+ }
+ .kf-users-table-wrap tr:last-child td { border-bottom: none; }
+ .kf-users-table-wrap tr:hover td { background: rgba(24, 35, 58, 0.5); }
+
+ .kf-role-badge {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.3rem;
+   padding: 0.2rem 0.5rem;
+   border-radius: 999px;
+   font-size: 0.7rem;
+   font-weight: 700;
+   border: 1px solid transparent;
+ }
+ .kf-role-badge.super_admin { background: rgba(155, 92, 246, 0.2); color: #c79cff; border-color: rgba(155, 92, 246, 0.4); }
+ .kf-role-badge.admin { background: rgba(77, 144, 255, 0.2); color: #8ab4ff; border-color: rgba(77, 144, 255, 0.4); }
+ .kf-role-badge.manager { background: rgba(6, 182, 212, 0.2); color: #5eead4; border-color: rgba(6, 182, 212, 0.4); }
+ .kf-role-badge.cashier { background: rgba(0, 212, 138, 0.2); color: #3fffae; border-color: rgba(0, 212, 138, 0.4); }
+ .kf-role-badge.viewer { background: rgba(255, 179, 0, 0.2); color: #ffc933; border-color: rgba(255, 179, 0, 0.4); }
+
+ /* ========== CABECERA DE APP CON USUARIO LOGUEADO ========== */
+ .kf-app-user {
+   display: flex;
+   align-items: center;
+   gap: 0.65rem;
+   padding: 0.35rem 0.75rem;
+   background: var(--bg-input);
+   border: 1px solid var(--border-subtle);
+   border-radius: var(--radius-sm);
+   font-size: 0.78rem;
+   color: var(--text-primary);
+   cursor: default;
+ }
+ .kf-app-user .kf-app-user-avatar {
+   width: 28px;
+   height: 28px;
+   border-radius: 6px;
+   background: var(--accent-blue);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: #fff;
+   font-weight: 800;
+   font-size: 0.85rem;
+   flex-shrink: 0;
+ }
+ .kf-app-user-name {
+   font-weight: 600;
+   color: var(--text-primary);
+   font-size: 0.82rem;
+ }
+ .kf-app-user-role {
+   font-size: 0.7rem;
+   color: var(--text-secondary);
+ }
+ .kf-app-user-signout {
+   margin-left: auto;
+   background: transparent;
+   border: none;
+   color: var(--text-muted);
+   font-size: 0.78rem;
+   cursor: pointer;
+   padding: 0.2rem 0.5rem;
+   border-radius: var(--radius-sm);
+ }
+ .kf-app-user-signout:hover {
+   color: #ff8a9e;
+   background: rgba(255, 77, 109, 0.1);
+ }
+
+ /* ========== BADGE MODO DESARROLLO ========== */
+ .kf-dev-badge {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.4rem;
+   padding: 0.15rem 0.5rem;
+   border-radius: 999px;
+   font-size: 0.68rem;
+   background: rgba(255, 179, 0, 0.18);
+   color: #ffc933;
+   border: 1px solid rgba(255, 179, 0, 0.35);
+   margin-left: 0.5rem;
+ }
+
+ /* ========== OVERLAY DE LOGIN (cuando no hay sesión) ========== */
+ #auth-overlay {
+   position: fixed;
+   inset: 0;
+   background: rgba(2, 4, 12, 0.7);
+   backdrop-filter: blur(4px);
+   z-index: 1000;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   padding: 1rem;
+ }
+ #auth-overlay.hidden {
+   display: none !important;
+ }
