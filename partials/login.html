@@ -1,0 +1,33 @@
+<div aria-label="Acceso a Kaudal Firme" id="authGate">
+<div class="kf-auth-card">
+<div class="kf-auth-topline"></div>
+<div class="kf-auth-brand"><div class="kf-auth-brand-icon">KF</div><div><h1>Kaudal Firme</h1><p>Acceso seguro · Gestión empresarial</p></div></div>
+<div class="kf-auth-message" id="authGateMessage" role="status"></div>
+<section class="kf-auth-view active" id="authViewLogin">
+<h2 class="kf-auth-heading">Bienvenido de nuevo</h2><p class="kf-auth-sub">Inicia sesión para acceder al panel de gestión.</p>
+<form autocomplete="on" class="kf-auth-form" id="authLoginForm">
+<div class="kf-auth-field"><label for="authLoginEmail">Correo electrónico</label><input autocomplete="username" id="authLoginEmail" maxlength="254" required="" type="email"/></div>
+<div class="kf-auth-field"><label for="authLoginPassword">Contraseña</label><input autocomplete="current-password" id="authLoginPassword" maxlength="128" required="" type="password"/></div>
+<button class="kf-auth-btn" type="submit">Iniciar sesión</button>
+</form>
+<div class="kf-auth-links"><button class="kf-auth-link" onclick="AuthUI.showView('recover')" type="button">¿Olvidaste tu contraseña?</button><button class="kf-auth-link" id="authShowRegister" onclick="AuthUI.showView('register')" style="display:none" type="button">Solicitar registro</button><button class="kf-auth-link" onclick="AuthUI.showView('activate')" type="button">Tengo un código · Activar cuenta</button></div>
+<p class="kf-auth-note" id="authProvisionNote" style="display:none">Todavía no hay un administrador activo. El propietario debe ejecutar <b>authProvisionFirstAdmin_</b> desde el editor de Apps Script para invitar al primer administrador.</p>
+</section>
+<section class="kf-auth-view" id="authViewRegister">
+<h2 class="kf-auth-heading">Solicitar acceso</h2><p class="kf-auth-sub">Te enviaremos un código al correo. La cuenta puede quedar pendiente de aprobación.</p>
+<form class="kf-auth-form" id="authRegisterForm"><div class="kf-auth-field"><label for="authRegisterName">Nombre completo</label><input autocomplete="name" id="authRegisterName" maxlength="100" required=""/></div><div class="kf-auth-field"><label for="authRegisterEmail">Correo electrónico</label><input autocomplete="email" id="authRegisterEmail" maxlength="254" required="" type="email"/></div><button class="kf-auth-btn" type="submit">Enviar código de activación</button></form>
+<div class="kf-auth-links"><button class="kf-auth-link" onclick="AuthUI.showView('login')" type="button">Volver al inicio de sesión</button></div>
+</section>
+<section class="kf-auth-view" id="authViewActivate">
+<h2 class="kf-auth-heading">Activar cuenta</h2><p class="kf-auth-sub">Introduce el código recibido por correo y crea una contraseña segura.</p>
+<form class="kf-auth-form" id="authActivateForm"><div class="kf-auth-field"><label for="authActivateEmail">Correo electrónico</label><input id="authActivateEmail" maxlength="254" required="" type="email"/></div><div class="kf-auth-field"><label for="authActivateCode">Código de activación</label><input autocomplete="one-time-code" id="authActivateCode" maxlength="80" required=""/></div><div class="kf-auth-field"><label for="authActivatePassword">Nueva contraseña</label><input autocomplete="new-password" id="authActivatePassword" maxlength="128" minlength="12" required="" type="password"/></div><button class="kf-auth-btn" type="submit">Activar cuenta</button></form>
+<p class="kf-auth-note">Mínimo 12 caracteres, con mayúscula, minúscula y número. El código vence en 20 minutos.</p><div class="kf-auth-links"><button class="kf-auth-link" onclick="AuthUI.showView('login')" type="button">Volver</button></div>
+</section>
+<section class="kf-auth-view" id="authViewRecover">
+<h2 class="kf-auth-heading">Recuperar contraseña</h2><p class="kf-auth-sub">Solicita un código de recuperación. La respuesta no confirma si el correo está registrado.</p>
+<form class="kf-auth-form" id="authRecoverForm"><div class="kf-auth-field"><label for="authRecoverEmail">Correo electrónico</label><input autocomplete="email" id="authRecoverEmail" maxlength="254" required="" type="email"/></div><button class="kf-auth-btn" type="submit">Enviar código</button></form>
+<form class="kf-auth-form" id="authResetForm" style="display:none;margin-top:15px"><div class="kf-auth-field"><label for="authResetCode">Código recibido</label><input autocomplete="one-time-code" id="authResetCode" maxlength="80" required=""/></div><div class="kf-auth-field"><label for="authResetPassword">Nueva contraseña</label><input autocomplete="new-password" id="authResetPassword" maxlength="128" minlength="12" required="" type="password"/></div><button class="kf-auth-btn" type="submit">Cambiar contraseña</button></form>
+<div class="kf-auth-links"><button class="kf-auth-link" onclick="AuthUI.showView('login')" type="button">Volver al inicio de sesión</button></div>
+</section>
+</div>
+</div>
