@@ -13,6 +13,7 @@
  #  - Nunca se guardan contraseñas ni hashes en el cliente.
  #  - Los datos de sesión viajan solo en sessionStorage (ámbito de pestaña).
  # ============================================================================
+ */
 
  const SESSION_KEY = 'kaudal_firme_session';
  const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
@@ -59,7 +60,6 @@
    start(user, customTtlMinutes = null) {
      const now = Date.now();
      const ttlMs = (customTtlMinutes || this.ttlMinutes) * 60 * 1000;
-
      this.user = {
        uid: user.uid,
        email: user.email,
