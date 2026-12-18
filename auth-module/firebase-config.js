@@ -25,21 +25,21 @@
  /* ------------------------------------------------------------------ */
  // 1. CONFIGURACIÓN DE TU PROYECTO FIREBASE (REEMPLAZA CON TUS VALORES REALES)
  /* ------------------------------------------------------------------ */
- export const firebaseConfig = {
-   apiKey: "AIzaTU_API_KEY_AQUI",
-   authDomain: "TU_PROYECTO.firebaseapp.com",
-   projectId: "TU_PROYECTO",
-   storageBucket: "TU_PROYECTO.appspot.com",
-   messagingSenderId: "123456789012",
-   appId: "1:123456789012:web:abcdef1234567890"
- };
+const firebaseConfig = {
+  apiKey: "AIzaSyDC3gCyNz3SbNgSxn9o7Hu06sLU1mgcUHg",
+  authDomain: "kaudal-database.firebaseapp.com",
+  projectId: "kaudal-database",
+  storageBucket: "kaudal-database.firebasestorage.app",
+  messagingSenderId: "535978678001",
+  appId: "1:535978678001:web:d15a462b221abbb0517b50"
+};
 
  /* ------------------------------------------------------------------ */
  // 2. MODO DE OPERACIÓN
  //    'firebase'  -> usa Firebase Auth + Firestore (producción)
  //    'mock'      -> simula auth con sessionStorage (desarrollo / pruebas)
  /* ------------------------------------------------------------------ */
- export const AUTH_MODE = 'mock'; // cámbialo a 'firebase' cuando tengas credenciales
+ export const AUTH_MODE = 'firebase'; // cámbialo a 'firebase' cuando tengas credenciales
 
  /* ------------------------------------------------------------------ */
  // 3. INICIALIZACIÓN LAZY (solo si modo firebase)
