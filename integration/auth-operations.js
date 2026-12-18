@@ -18,7 +18,7 @@
  #
  # Las operaciones protegidas lanzan errores AUTH_REQUIRED o AUTH_FORBIDDEN si
  # el usuario no tiene permiso. auth-bootstrap ya muestra un toast amigable.
- # ============================================================================
+ # ============================================================================*/
 
  (function () {
    'use strict';
