@@ -13,7 +13,7 @@
  #
  # Luego en app.js puedes hacer:
  #   const { Auth, AuthUI, AuthGuard, Permissions } = window.KF;
- # ============================================================================
+ # ============================================================================*/
 
  import { AuthService } from './auth-service.js';
  import { AuthUI } from './auth-ui.js';
@@ -48,8 +48,6 @@
      ROUTE_PERMISSIONS,
      DEFAULT_ROLE
    };
-
-   // Marcar para saber que el módulo está listo
    window.KF.authModuleReady = true;
    console.info('[KF Auth] Módulo de autenticación cargado (modo:', Auth.mode ? Auth.mode : 'desconocido', ')');
  }
