@@ -13,7 +13,7 @@
  # Y para proteger vistas (rutas):
  #
  #   switchTab = AuthGuard.guardRoute(switchTab);
- # ============================================================================
+ # ============================================================================*/
 
  import { PERMISSIONS } from './permissions.js';
 
