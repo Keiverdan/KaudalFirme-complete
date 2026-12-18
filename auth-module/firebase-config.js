@@ -20,7 +20,7 @@
  #    sin Firebase). Ideal para probar la UI inmediatamente.
  #
  # SDKs cargados por CDN (módulos ES, Firebase JS SDK v10 modular).
- # ============================================================================
+ # ============================================================================*/
 
  /* ------------------------------------------------------------------ */
  // 1. CONFIGURACIÓN DE TU PROYECTO FIREBASE (REEMPLAZA CON TUS VALORES REALES)
